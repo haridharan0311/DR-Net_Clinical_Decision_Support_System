@@ -1,0 +1,89 @@
+/* =========================================
+   🏥 DR-Net PROFESSIONAL UI (FIXED)
+   ========================================= */
+
+/* 1. Main Background */
+.stApp {
+    background-color: #0d1117 !important;
+    font-family: 'Inter', sans-serif;
+    color: #e6edf3;
+}
+
+/* 2. Sidebar Styling */
+[data-testid="stSidebar"] {
+    background-color: #161b22 !important;
+    border-right: 1px solid #30363d;
+}
+
+/* 3. Main Content Padding */
+.block-container {
+    padding-top: 3rem !important;
+    padding-bottom: 3rem !important;
+    max-width: 1200px !important;
+}
+
+/* 4. Login Card (Centered) */
+[data-testid="stForm"] {
+    background-color: #161b22 !important;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 40px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+/* 5. Inputs & Select Boxes */
+.stTextInput input, .stSelectbox div[data-baseweb="select"] > div, .stTextArea textarea {
+    background-color: #0d1117 !important;
+    color: white !important;
+    border: 1px solid #30363d !important;
+    border-radius: 6px;
+}
+.stTextInput input:focus, .stTextArea textarea:focus {
+    border-color: #58a6ff !important;
+    box-shadow: 0 0 0 1px #58a6ff;
+}
+
+/* 6. Metrics Cards */
+[data-testid="stMetric"] {
+    background-color: #161b22;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #30363d;
+    text-align: center;
+}
+[data-testid="stMetricLabel"] { color: #8b949e !important; }
+[data-testid="stMetricValue"] { color: #58a6ff !important; font-size: 24px !important; }
+
+/* 7. Buttons */
+.stButton > button {
+    background-color: #238636 !important;
+    color: white !important;
+    border: 1px solid rgba(240,246,252,0.1) !important;
+    border-radius: 6px;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+.stButton > button:hover {
+    background-color: #2ea043 !important;
+    border-color: #8b949e !important;
+    transform: scale(1.02);
+}
+
+/* 8. Streamlit Header & Footer Fixes */
+/* Hide the 'Made with Streamlit' footer */
+footer { visibility: hidden; }
+
+/* Hide the '3 dots' menu if you want, but KEEP THE HEADER VISIBLE */
+#MainMenu { visibility: hidden; }
+
+/* CRITICAL FIX: Make header transparent but visible so the Sidebar Toggle works */
+header[data-testid="stHeader"] {
+    background-color: transparent !important;
+    z-index: 1;
+}
+
+/* Ensure the 'Open Sidebar' arrow is white and visible */
+[data-testid="stSidebarCollapsedControl"] {
+    color: #ffffff !important;
+    display: block !important;
+}

@@ -1,0 +1,53 @@
+# 🔹 Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 🔹 Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# 🔹 Environment variables
+.env
+.env.*
+
+# 🔹 Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# 🔹 Logs
+*.log
+
+# 🔹 OS files
+.DS_Store
+Thumbs.db
+
+# 🔹 IDE / Editor files
+.vscode/
+.idea/
+
+# 🔹 Streamlit config (optional)
+.streamlit/secrets.toml
+
+# 🔹 Model files (IMPORTANT if NOT using Git LFS)
+# Uncomment if you are NOT using Git LFS
+# model/
+# *.pkl
+# *.h5
+# *.pt
+# *.joblib
+
+# 🔹 Data files (optional)
+data/
+*.csv
+*.xlsx
+
+# 🔹 Temporary files
+*.tmp
+*.temp
+
+# 🔹 Build / dist
+build/
+dist/
+*.egg-info/
