@@ -2,7 +2,25 @@ import streamlit as st
 from src.database_mgr import run_query, update_record, delete_record
 from src.auth import generate_custom_id, register_user_db
 from src.utils import save_profile_image
+from src.constants import BLOOD_GROUPS, DR_LABELS, GRADE_COLORS
 import pandas as pd
+import altair as alt
+import logging
+
+log = logging.getLogger(__name__)
+
+# ─── Confirmation Dialog ─────────────────────────────────────────────────────
+@st.dialog("⚠️ Confirm Doctor Deletion")
+def _confirm_delete_doctor(doc_id, doc_name):
+    st.warning(f"You are about to permanently delete **Dr. {doc_name}** and all related data.")
+    st.error("This action **cannot be undone**.")
+    c1, c2 = st.columns(2)
+    if c1.button("🗑 Yes, Delete", type="primary", width="stretch"):
+        delete_record("Users", doc_id)
+        st.success("Doctor account deleted.")
+        st.rerun()
+    if c2.button("Cancel", width="stretch"):
+        st.rerun()
 
 def render_admin_dashboard():
     # --- SIDEBAR NAVIGATION ---
@@ -16,23 +34,80 @@ def render_admin_dashboard():
         st.markdown("### Live System Status")
 
         # Fetch stats
-        n_docs = run_query("SELECT count(*) FROM Users WHERE role='doctor'", fetch="one")[0]
-        n_assts = run_query("SELECT count(*) FROM Users WHERE role='assistant'", fetch="one")[0]
-        n_pats = run_query("SELECT count(*) FROM Patients", fetch="one")[0]
-        n_preds = run_query("SELECT count(*) FROM Predictions", fetch="one")[0]
+        n_docs  = run_query("SELECT count(*) FROM Users WHERE role='doctor'",    fetch="one")[0]
+        n_assts = run_query("SELECT count(*) FROM Users WHERE role='assistant'",  fetch="one")[0]
+        n_pats  = run_query("SELECT count(*) FROM Patients",                       fetch="one")[0]
+        n_preds = run_query("SELECT count(*) FROM Predictions",                    fetch="one")[0]
 
         # Display Metrics
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Doctors Active", n_docs)
-        c2.metric("Assistants", n_assts)
-        c3.metric("Patients", n_pats)
-        c4.metric("AI Diagnoses", n_preds)
+        c1.metric("Doctors Active",  n_docs)
+        c2.metric("Assistants",      n_assts)
+        c3.metric("Patients",        n_pats)
+        c4.metric("AI Diagnoses",    n_preds)
 
         st.markdown("---")
         if n_docs == 0:
             st.info("👋 Welcome! The system is fresh. Go to **Manage Doctors** to create your first doctor account.")
         else:
             st.success(f"✅ System Operational. {n_docs} Doctors are currently active.")
+
+        # ── Global Predictions Analytics ──────────────────────────────────────
+        if n_preds > 0:
+            st.markdown("### 📊 Diagnosis Analytics")
+            tab_recent, tab_grades = st.tabs(["🕐 Recent Diagnoses", "📈 Grade Distribution"])
+
+            with tab_recent:
+                recent = run_query(
+                    """SELECT p.id, u.full_name AS doctor, pat.full_name AS patient,
+                              p.label, p.confidence, p.created_at
+                       FROM Predictions p
+                       JOIN Users u ON u.id = p.doctor_id
+                       JOIN Patients pat ON pat.id = p.patient_id
+                       ORDER BY p.created_at DESC LIMIT 20""",
+                    fetch="all"
+                )
+                if recent:
+                    df = pd.DataFrame([dict(r) for r in recent])
+                    df.columns = ["ID", "Doctor", "Patient", "Diagnosis", "Confidence", "Date"]
+                    df["Confidence"] = df["Confidence"].apply(lambda x: f"{x*100:.1f}%")
+                    st.dataframe(df, width="stretch", hide_index=True)
+
+            with tab_grades:
+                grade_counts = run_query(
+                    "SELECT label, count(*) as cnt FROM Predictions GROUP BY label",
+                    fetch="all"
+                )
+                if grade_counts:
+                    # Create a standard order and color mapping
+                    # dr_labels = ["No DR", "Mild", "Moderate", "Severe", "Proliferative"]
+                    data_map = {row["label"]: row["cnt"] for row in grade_counts}
+                    
+                    chart_data = []
+                    for i, label in enumerate(DR_LABELS):
+                        chart_data.append({
+                            "Diagnosis": label,
+                            "Count": data_map.get(label, 0),
+                            "Grade": i,
+                            "Color": GRADE_COLORS.get(i, "gray")
+                        })
+                    
+                    gdf = pd.DataFrame(chart_data)
+                    
+                    # Modern Altair Chart
+                    chart = alt.Chart(gdf).mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3).encode(
+                        x=alt.X("Diagnosis:N", sort=DR_LABELS, title="Diagnosis Stage"),
+                        y=alt.Y("Count:Q", title="Total Cases"),
+                        color=alt.Color("Diagnosis:N", 
+                                        scale=alt.Scale(domain=DR_LABELS, 
+                                                        range=["#2e7d32", "#1976d2", "#ef6c00", "#c62828", "#8e0000"]),
+                                        legend=None),
+                        tooltip=["Diagnosis", "Count"]
+                    ).properties(height=350, width="container")
+                    
+                    st.altair_chart(chart, use_container_width=True)
+                else:
+                    st.info("No prediction data available yet.")
 
     # ==============================
     # PAGE 2: MANAGE DOCTORS
@@ -170,12 +245,10 @@ def render_admin_dashboard():
                                 st.success("Doctor profile (and password) updated successfully!")
                                 st.rerun()
 
-                        # Delete Button
+                        # Delete Button — now with confirmation dialog
                         st.markdown("")
                         if st.button("🚨 DELETE DOCTOR ACCOUNT", type="primary"):
-                            delete_record("Users", doc['id'])
-                            st.error("Account Deleted.")
-                            st.rerun()
+                            _confirm_delete_doctor(doc['id'], doc['full_name'])
 
         # --- TAB B: REGISTER NEW DOCTOR ---
         with tab_add:

@@ -1,11 +1,14 @@
 import sqlite3
 import hashlib
+import logging
 from datetime import datetime
-from .database_mgr import run_query
+from .database_mgr import run_query, DB_PATH
+
+log = logging.getLogger(__name__)
 
 def get_next_sequence(counter_key):
     """Atomic increment for RRRR generation"""
-    conn = sqlite3.connect("database/dr_system.db")
+    conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     c.execute("SELECT last_value FROM Counters WHERE key=?", (counter_key,))
     row = c.fetchone()

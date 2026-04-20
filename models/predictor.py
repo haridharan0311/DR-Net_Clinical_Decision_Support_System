@@ -48,7 +48,8 @@ class DRSystemPredictor:
             grade = int(np.argmax(probs))
             confidence = float(probs[grade])
 
-        return grade, confidence, img_t, img_rgb
+        # Return full probability array so the caller can render a grade breakdown
+        return grade, confidence, img_t, img_rgb, probs
 
     def generate_visuals(self, img_t, grade, original_rgb_img):
         """

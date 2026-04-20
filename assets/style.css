@@ -1,6 +1,8 @@
 /* =========================================
-   🏥 DR-Net PROFESSIONAL UI (FIXED)
+   🏥 DR-Net PROFESSIONAL UI
    ========================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 /* 1. Main Background */
 .stApp {
@@ -9,80 +11,151 @@
     color: #e6edf3;
 }
 
-/* 2. Sidebar Styling */
+/* 2. Sidebar */
 [data-testid="stSidebar"] {
-    background-color: #161b22 !important;
+    background: linear-gradient(180deg, #0f1724 0%, #161b22 100%) !important;
     border-right: 1px solid #30363d;
+}
+[data-testid="stSidebar"] .stRadio label {
+    font-size: 0.92rem;
+    padding: 4px 0;
 }
 
 /* 3. Main Content Padding */
 .block-container {
-    padding-top: 3rem !important;
+    padding-top: 2.5rem !important;
     padding-bottom: 3rem !important;
     max-width: 1200px !important;
 }
 
-/* 4. Login Card (Centered) */
+/* 4. Login Card */
 [data-testid="stForm"] {
     background-color: #161b22 !important;
     border: 1px solid #30363d;
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 40px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
 }
 
-/* 5. Inputs & Select Boxes */
-.stTextInput input, .stSelectbox div[data-baseweb="select"] > div, .stTextArea textarea {
+/* 5. Inputs & Selects */
+.stTextInput input,
+.stSelectbox div[data-baseweb="select"] > div,
+.stTextArea textarea {
     background-color: #0d1117 !important;
-    color: white !important;
+    color: #e6edf3 !important;
     border: 1px solid #30363d !important;
     border-radius: 6px;
+    transition: border-color 0.2s;
 }
-.stTextInput input:focus, .stTextArea textarea:focus {
+.stTextInput input:focus,
+.stTextArea textarea:focus {
     border-color: #58a6ff !important;
-    box-shadow: 0 0 0 1px #58a6ff;
+    box-shadow: 0 0 0 2px rgba(88,166,255,0.2);
+    outline: none;
 }
 
 /* 6. Metrics Cards */
 [data-testid="stMetric"] {
-    background-color: #161b22;
-    padding: 15px;
-    border-radius: 8px;
+    background: linear-gradient(135deg, #161b22 0%, #1c2333 100%);
+    padding: 16px 12px;
+    border-radius: 10px;
     border: 1px solid #30363d;
     text-align: center;
+    transition: transform 0.2s, box-shadow 0.2s;
 }
-[data-testid="stMetricLabel"] { color: #8b949e !important; }
-[data-testid="stMetricValue"] { color: #58a6ff !important; font-size: 24px !important; }
+[data-testid="stMetric"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+}
+[data-testid="stMetricLabel"]  { color: #8b949e !important; font-size: 0.8rem !important; }
+[data-testid="stMetricValue"]  { color: #58a6ff !important; font-size: 1.6rem !important; font-weight: 700 !important; }
 
-/* 7. Buttons */
+/* 7. Standard Buttons */
 .stButton > button {
     background-color: #238636 !important;
     color: white !important;
     border: 1px solid rgba(240,246,252,0.1) !important;
-    border-radius: 6px;
+    border-radius: 7px;
     font-weight: 600;
-    transition: all 0.2s;
+    transition: all 0.2s ease;
+    letter-spacing: 0.02em;
 }
 .stButton > button:hover {
     background-color: #2ea043 !important;
     border-color: #8b949e !important;
-    transform: scale(1.02);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(35,134,54,0.4);
 }
 
-/* 8. Streamlit Header & Footer Fixes */
-/* Hide the 'Made with Streamlit' footer */
-footer { visibility: hidden; }
+/* 8. Primary / Danger button overrides */
+button[kind="primary"] {
+    background-color: #1f6feb !important;
+}
+button[kind="primary"]:hover {
+    background-color: #388bfd !important;
+    box-shadow: 0 4px 12px rgba(31,111,235,0.45) !important;
+}
 
-/* Hide the '3 dots' menu if you want, but KEEP THE HEADER VISIBLE */
-#MainMenu { visibility: hidden; }
+/* Danger-style button (delete) — target red primary buttons */
+button[data-testid*="delete"],
+button[data-testid*="Delete"] {
+    background-color: #a91f2e !important;
+}
 
-/* CRITICAL FIX: Make header transparent but visible so the Sidebar Toggle works */
+/* 9. Expander */
+[data-testid="stExpander"] {
+    border: 1px solid #30363d !important;
+    border-radius: 10px !important;
+    margin-bottom: 8px;
+    background-color: #161b22 !important;
+}
+[data-testid="stExpanderToggleIcon"] { color: #58a6ff !important; }
+
+/* 10. Tabs */
+[data-testid="stTabs"] [role="tablist"] {
+    border-bottom: 2px solid #30363d;
+}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
+    color: #58a6ff !important;
+    border-bottom: 2px solid #58a6ff;
+    font-weight: 600;
+}
+
+/* 11. Containers with border */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    border: 1px solid #30363d !important;
+    border-radius: 10px !important;
+    background-color: #161b22 !important;
+    padding: 16px !important;
+}
+
+/* 12. Dataframe / table */
+[data-testid="stDataFrame"] {
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #30363d;
+}
+
+/* 13. Status widget */
+[data-testid="stStatus"] {
+    background-color: #161b22 !important;
+    border: 1px solid #30363d !important;
+    border-radius: 10px !important;
+}
+
+/* 14. Progress bar */
+.stProgress > div > div {
+    background: linear-gradient(90deg, #238636, #2ea043) !important;
+    border-radius: 4px !important;
+}
+
+/* 15. Streamlit chrome */
+footer         { visibility: hidden; }
+#MainMenu      { visibility: hidden; }
 header[data-testid="stHeader"] {
     background-color: transparent !important;
     z-index: 1;
 }
-
-/* Ensure the 'Open Sidebar' arrow is white and visible */
 [data-testid="stSidebarCollapsedControl"] {
     color: #ffffff !important;
     display: block !important;
