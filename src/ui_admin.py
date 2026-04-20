@@ -30,8 +30,14 @@ def render_admin_dashboard():
     # PAGE 1: SYSTEM OVERVIEW
     # ==============================
     if page == "📊 System Overview":
-        st.title("🏥 Hospital Analytics")
-        st.markdown("### Live System Status")
+        st.markdown("""
+            <div style='background: linear-gradient(90deg, #0b0e14 0%, #161b22 100%); padding: 20px; border-radius: 16px; border-left: 5px solid #00f5ff; margin-bottom: 25px;'>
+                <h1 style='margin:0; color:#fff;'>🏥 Hospital Analytics</h1>
+                <p style='margin:0; color:#00f5ff; font-weight:500;'>DR-Net Clinical Decision Support Alpha</p>
+            </div>
+        """, unsafe_allow_html=True)
+        
+        st.markdown("### 🛰️ Live System Status")
 
         # Fetch stats
         n_docs  = run_query("SELECT count(*) FROM Users WHERE role='doctor'",    fetch="one")[0]
@@ -39,18 +45,22 @@ def render_admin_dashboard():
         n_pats  = run_query("SELECT count(*) FROM Patients",                       fetch="one")[0]
         n_preds = run_query("SELECT count(*) FROM Predictions",                    fetch="one")[0]
 
-        # Display Metrics
+        # Display Metrics in modern glass cards
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Doctors Active",  n_docs)
-        c2.metric("Assistants",      n_assts)
-        c3.metric("Patients",        n_pats)
-        c4.metric("AI Diagnoses",    n_preds)
+        with c1: st.metric("Doctors Active", n_docs)
+        with c2: st.metric("Assistants", n_assts)
+        with c3: st.metric("Total Patients", n_pats)
+        with c4: st.metric("AI Diagnoses", n_preds)
 
-        st.markdown("---")
+        st.markdown("<br>", unsafe_allow_html=True)
         if n_docs == 0:
             st.info("👋 Welcome! The system is fresh. Go to **Manage Doctors** to create your first doctor account.")
         else:
-            st.success(f"✅ System Operational. {n_docs} Doctors are currently active.")
+            st.markdown(f"""
+                <div style='background: rgba(0, 230, 118, 0.1); padding: 10px 20px; border-radius: 10px; border: 1px solid #00e676;'>
+                    <span style='color: #00e676;'>●</span> <span style='color: #fff;'>System Operational: <b>{n_docs}</b> Doctors active in the network.</span>
+                </div>
+            """, unsafe_allow_html=True)
 
         # ── Global Predictions Analytics ──────────────────────────────────────
         if n_preds > 0:
@@ -105,7 +115,7 @@ def render_admin_dashboard():
                         tooltip=["Diagnosis", "Count"]
                     ).properties(height=350, width="container")
                     
-                    st.altair_chart(chart, use_container_width=True)
+                    st.altair_chart(chart, width='stretch')
                 else:
                     st.info("No prediction data available yet.")
 

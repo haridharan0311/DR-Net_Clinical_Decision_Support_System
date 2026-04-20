@@ -2,6 +2,7 @@ import streamlit as st
 import os
 import time
 import logging
+import tempfile
 import pandas as pd
 from PIL import Image
 from datetime import datetime
@@ -322,187 +323,177 @@ def render_clinical_dashboard(user: dict):
         )
 
         if uploaded_file and st.button("⚡ Run AI Analysis", type="primary"):
-
             status = st.status("🚀 Initializing AI Engine...", expanded=True)
             try:
-                # 1. PREPROCESS
-                status.write("🔍 Resizing & Preprocessing Image...")
-                pred_id    = generate_custom_id("prediction", user["id"], pid)
-                fundus_dir, report_path = setup_prediction_assets(pid, pred_id)
-                org_path   = f"{fundus_dir}/original.png"
+                # 1. SETUP TRANSIENT WORKSPACE
+                pred_id = generate_custom_id("prediction", user["id"], pid)
+                report_path = setup_prediction_assets(pid, pred_id)
 
-                image = Image.open(uploaded_file).convert("RGB")
-                image = image.resize((384, 384))
-                image.save(org_path)
-                time.sleep(0.3)
+                with tempfile.TemporaryDirectory() as fundus_dir:
+                    status.write("🔍 Resizing & Preprocessing Image...")
+                    org_path = os.path.join(fundus_dir, "original.png")
 
-                # 2. INFERENCE (model is cached — no reload overhead)
-                status.write("🧠 Running Deep Learning Model...")
-                predictor = _load_predictor()
-                grade, conf, img_t, img_rgb, probs = predictor.predict(org_path)
-                lbl      = DR_LABELS[grade]
-                conf_pct = conf * 100          # ← always display as %
-                time.sleep(0.3)
+                    image = Image.open(uploaded_file).convert("RGB")
+                    image = image.resize((384, 384))
+                    image.save(org_path)
+                    time.sleep(0.3)
 
-                # 3. XAI GENERATION
-                status.write("✨ Generating Explainability Maps...")
-                visuals, report_txt = predictor.generate_visuals(img_t, grade, img_rgb)
+                    # 2. INFERENCE
+                    status.write("🧠 Running Deep Learning Model...")
+                    predictor = _load_predictor()
+                    grade, conf, img_t, img_rgb, probs = predictor.predict(org_path)
+                    lbl      = DR_LABELS[grade]
+                    conf_pct = conf * 100
+                    time.sleep(0.3)
 
-                img_assets = {"Original Fundus": org_path}
-                for k, fig in visuals.items():
-                    clean_k = k.replace(" ", "_").replace(":", "")
-                    p_path  = f"{fundus_dir}/{clean_k}.png"
-                    fig.savefig(p_path, bbox_inches="tight", dpi=120)
-                    img_assets[k] = p_path
+                    # 3. XAI GENERATION
+                    status.write("✨ Generating Explainability Maps...")
+                    visuals, report_txt = predictor.generate_visuals(img_t, grade, img_rgb)
 
-                status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
+                    img_assets = {"Original Fundus": org_path}
+                    for k, fig in visuals.items():
+                        clean_k = k.replace(" ", "_").replace(":", "")
+                        p_path  = os.path.join(fundus_dir, f"{clean_k}.png")
+                        fig.savefig(p_path, bbox_inches="tight", dpi=120)
+                        img_assets[k] = p_path
 
-                # ─── RESULTS ──────────────────────────────────────────────────
-                st.divider()
+                    # 5. GENERATE PDF REPORT
+                    status.write("📄 Binding Final Medical Report...")
+                    pat_data = run_query("SELECT * FROM Patients WHERE id=?", (pid,), fetch="one")
+                    if pat_data: pat_data = dict(pat_data)
 
-                # Colour-coded diagnosis banner
-                color     = _grade_color(grade)
-                risk      = DR_RISK_LEVELS[grade]
+                    # Build logic trace and risk for the report
+                    logic_rows = []
+                    for i, stage_name in enumerate(DR_LABELS):
+                        if i < grade:
+                            logic_rows.append({"Decision": "RULE OUT", "Stage": stage_name, "Clinical Logic": "Evidence exceeds stage"})
+                        elif i == grade:
+                            logic_rows.append({"Decision": "MATCH", "Stage": stage_name, "Clinical Logic": "All criteria met"})
+                        else:
+                            logic_rows.append({"Decision": "RULE OUT", "Stage": stage_name, "Clinical Logic": "Evidence insufficient"})
+                    
+                    risk_label = DR_RISK_LEVELS[grade]
 
-                # 4A. TOP SUMMARY CARD
-                with st.container(border=True):
-                    b1, b2, b3 = st.columns(3)
-                    with b1:
-                        st.markdown("### Diagnosis")
-                        st.markdown(f":{color}[**{lbl}**]")
-                        st.caption(f"Grade {grade} / 4")
-                    with b2:
-                        st.markdown("### Confidence")
-                        st.markdown(f"**{conf_pct:.1f}%**")
-                        st.progress(float(conf))
-                    with b3:
-                        st.markdown("### Risk Profile")
-                        risk_emoji = ["✅", "🟡", "🟠", "🔴", "🚨"][grade]
-                        st.markdown(f":{color}[**{risk_emoji} {risk}**]")
+                    xai_full_data = {
+                        "assessment":  {"grade": lbl, "conf": conf_pct, "risk": risk_label},
+                        "biomarkers":  [
+                            {"Biomarker": "Referable Signs (S1)", "Result": "POSITIVE" if grade >= 1 else "NEGATIVE", "Interpretation": "Vascular lesions" if grade >= 1 else "None"},
+                            {"Biomarker": "Severity Index (S2)",  "Result": "POSITIVE" if grade >= 2 else "NEGATIVE", "Interpretation": "Exudates/Hemorrhages" if grade >= 2 else "None"},
+                            {"Biomarker": "Proliferation (S3)",   "Result": "POSITIVE" if grade == 4 else "NEGATIVE", "Interpretation": "Neovascularisation" if grade == 4 else "None"},
+                        ],
+                        "logic": logic_rows
+                    }
+                    meta = {
+                        "id": pred_id, "date": datetime.now().strftime("%Y-%m-%d"), 
+                        "grade": grade, "label": lbl, "conf": conf_pct, "probs": [float(p) for p in probs]
+                    }
 
-                # 4B. GRADE PROBABILITY BREAKDOWN
-                st.markdown("#### 📊 Grade Probability Breakdown")
-                prob_df = pd.DataFrame({
-                    "Grade": [f"Grade {i} - {DR_LABELS[i]}" for i in range(5)],
-                    "Probability (%)": [round(float(p) * 100, 2) for p in probs],
-                })
-                st.dataframe(
-                    prob_df.style.highlight_max(subset=["Probability (%)"], color="#1a4a1a"),
-                    width="stretch", hide_index=True
-                )
+                    generate_pdf(meta, pat_data, user["full_name"], xai_full_data, img_assets, report_path)
+                    status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
 
-                # 4C. VISUAL EVIDENCE (2×2)
-                st.markdown("#### 👁️ Visual Evidence")
-                vis_values = list(img_assets.values())
-                vis_keys   = list(img_assets.keys())
-
-                row1_c1, row1_c2 = st.columns(2)
-                with row1_c1:
-                    st.image(vis_values[0], caption=vis_keys[0], width="stretch")
-                with row1_c2:
-                    if len(vis_values) > 1:
-                        st.image(vis_values[1], caption=vis_keys[1], width="stretch")
-
-                row2_c1, row2_c2 = st.columns(2)
-                with row2_c1:
-                    if len(vis_values) > 2:
-                        st.image(vis_values[2], caption=vis_keys[2], width="stretch")
-                with row2_c2:
-                    if len(vis_values) > 3:
-                        st.image(vis_values[3], caption=vis_keys[3], width="stretch")
-
-                st.markdown("---")
-                st.subheader("📝 Explainable AI (XAI) Findings")
-
-                # 4D. PATIENT ASSESSMENT
-                st.markdown("##### 1️⃣ Patient Assessment")
-                with st.container(border=True):
-                    k1, k2, k3 = st.columns(3)
-                    k1.markdown("**Diagnosis**")
-                    k1.markdown(f":{color}[**{lbl}**]")
-                    k2.markdown("**Model Confidence**")
-                    k2.markdown(f"**{conf_pct:.1f}%**")
-                    k3.markdown("**Clinical Risk**")
-                    k3.markdown(f":{color}[**{risk}**]")
-
-                # 4E. BIOMARKERS  (using cascade scores where possible)
-                st.markdown("##### 2️⃣ Clinical Biomarkers (GNN Detection)")
-                xai_biomarkers = [
-                    {
-                        "Biomarker":       "Referable Signs (S1)",
-                        "Result":          "POSITIVE" if grade >= 1 else "NEGATIVE",
-                        "Interpretation":  "Microaneurysms likely present" if grade >= 1 else "No vascular lesions detected",
-                    },
-                    {
-                        "Biomarker":       "Severity Index (S2)",
-                        "Result":          "POSITIVE" if grade >= 2 else "NEGATIVE",
-                        "Interpretation":  "Hemorrhages / Exudates detected" if grade >= 2 else "No signs of ischemia",
-                    },
-                    {
-                        "Biomarker":       "Proliferation (S3)",
-                        "Result":          "POSITIVE" if grade == 4 else "NEGATIVE",
-                        "Interpretation":  "Neovascularisation confirmed" if grade == 4 else "No proliferative changes",
-                    },
-                ]
-                bm_df = pd.DataFrame(xai_biomarkers)
-                st.dataframe(bm_df, width="stretch", hide_index=True)
-
-                # 4F. DIFFERENTIAL DIAGNOSIS
-                st.markdown("##### 3️⃣ Differential Diagnosis (Logic Trace)")
-                stages     = DR_LABELS            # ["No DR", "Mild", …]
-                logic_rows = []
-                for i, stage_name in enumerate(stages):
-                    if i < grade:
-                        decision = "RULE OUT"
-                        reason   = "Evidence exceeds stage (positive biomarkers)"
-                    elif i == grade:
-                        decision = "MATCH"
-                        reason   = "All criteria met based on biomarker cascade"
-                    else:
-                        decision = "RULE OUT"
-                        reason   = "Biomarker evidence insufficient for this stage"
-                    logic_rows.append({"Decision": decision, "Stage": stage_name, "Clinical Logic": reason})
-                st.dataframe(pd.DataFrame(logic_rows), width="stretch", hide_index=True)
-
-                # 5. GENERATE PDF REPORT
-                pat_data = run_query("SELECT * FROM Patients WHERE id=?", (pid,), fetch="one")
-                if pat_data:
-                    pat_data = dict(pat_data)
-
-                xai_full_data = {
-                    "assessment":  {"grade": lbl, "conf": conf_pct, "risk": risk},
-                    "biomarkers":  xai_biomarkers,
-                    "logic":       logic_rows,
-                }
-                meta = {
-                    "id":    pred_id,
-                    "date":  datetime.now().strftime("%Y-%m-%d"),
-                    "grade": grade,
-                    "label": lbl,
-                    "conf":  conf_pct,     # stored as 0-100 for the report
-                    "probs": [float(p) for p in probs],
-                }
-
-                generate_pdf(meta, pat_data, user["full_name"], xai_full_data, img_assets, report_path)
-
-                st.divider()
-                with open(report_path, "rb") as f:
-                    st.download_button(
-                        "📥 Download Full Medical Report (PDF)",
-                        f,
-                        file_name=f"{pred_id}.pdf",
-                        mime="application/pdf",
-                        type="primary",
-                        width="stretch",
+                    # ─── RESULTS ──────────────────────────────────────────────────
+                    st.divider()
+                    
+                    # Store Results (image_path = None to save space)
+                    run_query(
+                        "INSERT INTO Predictions (id, patient_id, doctor_id, performed_by, image_path, grade, label, confidence, report_path, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                        (pred_id, pid, user["id"], user["full_name"], None, grade, lbl, conf, report_path, str(datetime.now()))
                     )
 
-                # Save record to DB (confidence stored as 0-1)
-                run_query(
-                    "INSERT INTO Predictions VALUES (?,?,?,?,?,?,?,?,?,?)",
-                    (pred_id, pid, user["id"], user["id"],
-                     org_path, grade, lbl, conf, report_path, str(datetime.now()))
-                )
+                    # Colour-coded diagnosis banner
+                    color     = _grade_color(grade)
+                    risk      = DR_RISK_LEVELS[grade]
 
+                    # 4A. TOP SUMMARY CARD
+                    st.markdown(f'<div class="grade-pulse-{grade}">', unsafe_allow_html=True)
+                    with st.container(border=True):
+                        b1, b2, b3 = st.columns([1, 1, 1])
+                        with b1:
+                            st.markdown("<p style='margin:0; color:#8b949e; font-size:0.9rem;'>AI DIAGNOSIS</p>", unsafe_allow_html=True)
+                            st.markdown(f"<h2 style='margin:0; color:{color};'>{lbl}</h2>", unsafe_allow_html=True)
+                            st.caption(f"Classification: Grade {grade}")
+                        with b2:
+                            st.markdown("<p style='margin:0; color:#8b949e; font-size:0.9rem;'>CONFIDENCE</p>", unsafe_allow_html=True)
+                            st.markdown(f"<h2 style='margin:0; color:#00f5ff;'>{conf_pct:.1f}%</h2>", unsafe_allow_html=True)
+                            st.progress(float(conf))
+                        with b3:
+                            st.markdown("<p style='margin:0; color:#8b949e; font-size:0.9rem;'>RISK PROFILE</p>", unsafe_allow_html=True)
+                            risk_emoji = ["✅", "🟡", "🟠", "🔴", "🚨"][grade]
+                            st.markdown(f"<h2 style='margin:0;'>{risk_emoji} {risk}</h2>", unsafe_allow_html=True)
+                    st.markdown('</div>', unsafe_allow_html=True)
+
+                    # 4B. GRADE PROBABILITY BREAKDOWN
+                    st.markdown("#### 📊 Grade Probability Breakdown")
+                    prob_df = pd.DataFrame({
+                        "Grade": [f"Grade {i} - {DR_LABELS[i]}" for i in range(5)],
+                        "Probability (%)": [round(float(p) * 100, 2) for p in probs],
+                    })
+                    st.dataframe(
+                        prob_df.style.highlight_max(subset=["Probability (%)"], color="#1a4a1a"),
+                        width="stretch", hide_index=True
+                    )
+
+                    # 4C. VISUAL EVIDENCE (Transiently displayed)
+                    st.markdown("#### 👁️ Visual Evidence")
+                    vis_values = list(img_assets.values())
+                    vis_keys   = list(img_assets.keys())
+
+                    # -- Image Evidence Grid --------------------------------------
+                    for i in range(0, len(vis_values), 2):
+                        cols = st.columns(2)
+                        for idx, col in enumerate(cols):
+                            img_idx = i + idx
+                            if img_idx < len(vis_values):
+                                with col:
+                                    st.markdown(f"""
+                                        <div style='background: rgba(255,255,255,0.03); padding: 8px; border-radius: 12px; border: 1px solid #30363d; margin-bottom: 15px;'>
+                                            <p style='margin: 0 0 5px 0; font-size: 0.8rem; color: #8b949e; text-align: center;'>{vis_keys[img_idx]}</p>
+                                        </div>
+                                    """, unsafe_allow_html=True)
+                                    st.image(vis_values[img_idx], width="stretch")
+
+                    st.markdown("---")
+                    st.subheader("📝 Explainable AI (XAI) Findings")
+
+                    # 4D. PATIENT ASSESSMENT
+                    st.markdown("##### 1️⃣ Patient Assessment")
+                    with st.container(border=True):
+                        k1, k2, k3 = st.columns(3)
+                        k1.markdown("**Diagnosis**")
+                        k1.markdown(f":{color}[**{lbl}**]")
+                        k2.markdown("**Model Confidence**")
+                        k2.markdown(f"**{conf_pct:.1f}%**")
+                        k3.markdown("**Clinical Risk**")
+                        k3.markdown(f":{color}[**{risk}**]")
+
+                    # 4E. BIOMARKERS
+                    st.markdown("##### 2️⃣ Clinical Biomarkers (GNN Detection)")
+                    bm_df = pd.DataFrame(xai_full_data["biomarkers"])
+                    st.dataframe(bm_df, width="stretch", hide_index=True)
+
+                    # 4F. DIFFERENTIAL DIAGNOSIS
+                    st.markdown("##### 3️⃣ Differential Diagnosis (Logic Trace)")
+                    # Build logic trace as before
+                    logic_rows = []
+                    for i, stage_name in enumerate(DR_LABELS):
+                        if i < grade:
+                            logic_rows.append({"Decision": "RULE OUT", "Stage": stage_name, "Clinical Logic": "Evidence exceeds stage"})
+                        elif i == grade:
+                            logic_rows.append({"Decision": "MATCH", "Stage": stage_name, "Clinical Logic": "All criteria met"})
+                        else:
+                            logic_rows.append({"Decision": "RULE OUT", "Stage": stage_name, "Clinical Logic": "Evidence insufficient"})
+                    st.dataframe(pd.DataFrame(logic_rows), width="stretch", hide_index=True)
+
+                    st.divider()
+                    with open(report_path, "rb") as f:
+                        st.download_button(
+                            "📥 Download Full Medical Report (PDF)",
+                            f,
+                            file_name=f"{pred_id}.pdf",
+                            mime="application/pdf",
+                            type="primary",
+                            width="stretch",
+                        )
             except Exception as exc:
                 log.exception("AI Diagnosis failed")
                 st.error(f"❌ Error during analysis: {exc}")

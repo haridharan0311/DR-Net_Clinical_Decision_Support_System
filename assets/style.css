@@ -1,162 +1,179 @@
 /* =========================================
-   🏥 DR-Net PROFESSIONAL UI
+   🏥 DR-Net PROFESSIONAL AI - CLINICAL NEON
+   Premium Medical UI + Mobile Responsiveness
    ========================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
 
-/* 1. Main Background */
+/* --- 1. GLOBAL DESIGN SYSTEM --- */
+:root {
+    --bg-darker: #080a0f;
+    --bg-card: rgba(22, 27, 34, 0.75);
+    --bg-glass: rgba(255, 255, 255, 0.03);
+    
+    --neon-cyan: #00f5ff;
+    --neon-emerald: #00e676;
+    --neon-orange: #ffab40;
+    --neon-red: #ff1744;
+    --neon-purple: #d500f9;
+    
+    --txt-main: #e6edf3;
+    --txt-dim: #8b949e;
+    --border-dim: #30363d;
+}
+
 .stApp {
-    background-color: #0d1117 !important;
-    font-family: 'Inter', sans-serif;
-    color: #e6edf3;
+    background-color: var(--bg-darker) !important;
+    font-family: 'Outfit', sans-serif;
+    color: var(--txt-main);
 }
 
-/* 2. Sidebar */
-[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0f1724 0%, #161b22 100%) !important;
-    border-right: 1px solid #30363d;
-}
-[data-testid="stSidebar"] .stRadio label {
-    font-size: 0.92rem;
-    padding: 4px 0;
-}
-
-/* 3. Main Content Padding */
+/* --- 2. LAYOUT & RESPONSIVENESS --- */
 .block-container {
-    padding-top: 2.5rem !important;
+    padding-top: 2rem !important;
     padding-bottom: 3rem !important;
-    max-width: 1200px !important;
+    max-width: 1400px !important;
 }
 
-/* 4. Login Card */
-[data-testid="stForm"] {
-    background-color: #161b22 !important;
-    border: 1px solid #30363d;
-    border-radius: 14px;
-    padding: 40px;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+/* Mobile Adjustments */
+@media (max-width: 768px) {
+    .block-container {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+    h1 { font-size: 1.8rem !important; }
+    h2 { font-size: 1.5rem !important; }
+    h3 { font-size: 1.2rem !important; }
+    [data-testid="stMetricValue"] { font-size: 1.2rem !important; }
 }
 
-/* 5. Inputs & Selects */
-.stTextInput input,
-.stSelectbox div[data-baseweb="select"] > div,
-.stTextArea textarea {
-    background-color: #0d1117 !important;
-    color: #e6edf3 !important;
-    border: 1px solid #30363d !important;
-    border-radius: 6px;
-    transition: border-color 0.2s;
-}
-.stTextInput input:focus,
-.stTextArea textarea:focus {
-    border-color: #58a6ff !important;
-    box-shadow: 0 0 0 2px rgba(88,166,255,0.2);
-    outline: none;
-}
-
-/* 6. Metrics Cards */
-[data-testid="stMetric"] {
-    background: linear-gradient(135deg, #161b22 0%, #1c2333 100%);
-    padding: 16px 12px;
-    border-radius: 10px;
-    border: 1px solid #30363d;
-    text-align: center;
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-[data-testid="stMetric"]:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
-}
-[data-testid="stMetricLabel"]  { color: #8b949e !important; font-size: 0.8rem !important; }
-[data-testid="stMetricValue"]  { color: #58a6ff !important; font-size: 1.6rem !important; font-weight: 700 !important; }
-
-/* 7. Standard Buttons */
-.stButton > button {
-    background-color: #238636 !important;
-    color: white !important;
-    border: 1px solid rgba(240,246,252,0.1) !important;
-    border-radius: 7px;
-    font-weight: 600;
-    transition: all 0.2s ease;
-    letter-spacing: 0.02em;
-}
-.stButton > button:hover {
-    background-color: #2ea043 !important;
-    border-color: #8b949e !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(35,134,54,0.4);
-}
-
-/* 8. Primary / Danger button overrides */
-button[kind="primary"] {
-    background-color: #1f6feb !important;
-}
-button[kind="primary"]:hover {
-    background-color: #388bfd !important;
-    box-shadow: 0 4px 12px rgba(31,111,235,0.45) !important;
-}
-
-/* Danger-style button (delete) — target red primary buttons */
-button[data-testid*="delete"],
-button[data-testid*="Delete"] {
-    background-color: #a91f2e !important;
-}
-
-/* 9. Expander */
+/* --- 3. GLASSMORPHISM CONTAINERS --- */
+[data-testid="stVerticalBlockBorderWrapper"], 
+[data-testid="stForm"],
 [data-testid="stExpander"] {
-    border: 1px solid #30363d !important;
-    border-radius: 10px !important;
-    margin-bottom: 8px;
-    background-color: #161b22 !important;
+    background: var(--bg-card) !important;
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border-dim) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
+    padding: 20px !important;
+    transition: all 0.3s ease;
 }
-[data-testid="stExpanderToggleIcon"] { color: #58a6ff !important; }
 
-/* 10. Tabs */
-[data-testid="stTabs"] [role="tablist"] {
-    border-bottom: 2px solid #30363d;
+[data-testid="stExpander"] {
+    padding: 0 !important;
+    margin-bottom: 12px;
+}
+
+/* --- 4. SIDEBAR --- */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0b0e14 0%, #161b22 100%) !important;
+    border-right: 1px solid var(--border-dim);
+}
+
+/* --- 5. PREMIUM BUTTONS --- */
+.stButton > button {
+    background: linear-gradient(135deg, #1f2937, #111827) !important;
+    color: var(--neon-cyan) !important;
+    border: 1px solid var(--neon-cyan) !important;
+    border-radius: 10px !important;
+    padding: 0.6rem 1.2rem !important;
+    font-weight: 500 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    box-shadow: 0 0 5px rgba(0, 245, 255, 0.2);
+}
+
+.stButton > button:hover {
+    background: var(--neon-cyan) !important;
+    color: #000 !important;
+    box-shadow: 0 0 20px rgba(0, 245, 255, 0.4);
+    transform: translateY(-2px);
+}
+
+/* Primary/System Action Buttons (AI Analysis etc) */
+button[kind="primary"] {
+    background: linear-gradient(135deg, #00f5ff, #0095ff) !important;
+    color: #000 !important;
+    border: none !important;
+}
+
+/* Delete/Destructive Buttons */
+button[data-testid*="delete"] {
+    border-color: var(--neon-red) !important;
+    color: var(--neon-red) !important;
+}
+button[data-testid*="delete"]:hover {
+    background: var(--neon-red) !important;
+    color: #fff !important;
+    box-shadow: 0 0 20px rgba(255, 23, 68, 0.4);
+}
+
+/* --- 6. MEDICAL PULSE CARDS (AI SEARCH RESULTS) --- */
+.stMetric {
+    background: var(--bg-glass) !important;
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Severity Glowing States */
+.grade-pulse-0 { border: 1px solid var(--neon-emerald) !important; box-shadow: 0 0 10px rgba(0, 230, 118, 0.1); }
+.grade-pulse-1 { border: 1px solid var(--neon-cyan) !important; box-shadow: 0 0 10px rgba(0, 245, 255, 0.1); }
+.grade-pulse-2 { border: 1px solid var(--neon-orange) !important; box-shadow: 0 0 10px rgba(255, 171, 64, 0.1); }
+.grade-pulse-3, .grade-pulse-4 { 
+    border: 1px solid var(--neon-red) !important; 
+    box-shadow: 0 0 15px rgba(255, 23, 68, 0.2);
+    animation: clinicalPulse 2s infinite;
+}
+
+@keyframes clinicalPulse {
+    0% { box-shadow: 0 0 5px rgba(255, 23, 68, 0.2); }
+    50% { box-shadow: 0 0 20px rgba(255, 23, 68, 0.4); }
+    100% { box-shadow: 0 0 5px rgba(255, 23, 68, 0.2); }
+}
+
+/* --- 7. TABS & DATA TABLES --- */
+[data-testid="stTabs"] [role="tablist"] { border-bottom: 1px solid var(--border-dim); gap: 10px; }
+[data-testid="stTabs"] [role="tab"] {
+    background: transparent !important;
+    border: none !important;
+    color: var(--txt-dim) !important;
+    padding: 10px 20px !important;
 }
 [data-testid="stTabs"] [role="tab"][aria-selected="true"] {
-    color: #58a6ff !important;
-    border-bottom: 2px solid #58a6ff;
-    font-weight: 600;
+    color: var(--neon-cyan) !important;
+    border-bottom: 2px solid var(--neon-cyan) !important;
 }
 
-/* 11. Containers with border */
-[data-testid="stVerticalBlockBorderWrapper"] {
-    border: 1px solid #30363d !important;
-    border-radius: 10px !important;
-    background-color: #161b22 !important;
-    padding: 16px !important;
-}
-
-/* 12. Dataframe / table */
 [data-testid="stDataFrame"] {
-    border-radius: 8px;
-    overflow: hidden;
-    border: 1px solid #30363d;
+    background: rgba(13, 17, 23, 0.8) !important;
+    border-radius: 12px;
+    border: 1px solid var(--border-dim);
 }
 
-/* 13. Status widget */
-[data-testid="stStatus"] {
-    background-color: #161b22 !important;
-    border: 1px solid #30363d !important;
+/* --- 8. INPUTS --- */
+.stTextInput input, .stTextArea textarea, .stSelectbox div[data-baseweb="select"] {
+    background-color: #0d1117 !important;
+    border: 1px solid var(--border-dim) !important;
     border-radius: 10px !important;
+    color: #fff !important;
+}
+.stTextInput input:focus {
+    border-color: var(--neon-cyan) !important;
+    box-shadow: 0 0 0 1px var(--neon-cyan);
 }
 
-/* 14. Progress bar */
-.stProgress > div > div {
-    background: linear-gradient(90deg, #238636, #2ea043) !important;
-    border-radius: 4px !important;
-}
+/* --- 9. UTILITIES --- */
+footer { visibility: hidden; }
+header { background: transparent !important; }
 
-/* 15. Streamlit chrome */
-footer         { visibility: hidden; }
-#MainMenu      { visibility: hidden; }
-header[data-testid="stHeader"] {
-    background-color: transparent !important;
-    z-index: 1;
-}
-[data-testid="stSidebarCollapsedControl"] {
-    color: #ffffff !important;
-    display: block !important;
+/* Custom Profile Card in Sidebar */
+.sidebar-profile {
+    text-align: center;
+    padding: 1rem;
+    background: var(--bg-glass);
+    border-radius: 12px;
+    margin-bottom: 1rem;
 }

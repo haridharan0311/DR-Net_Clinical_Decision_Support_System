@@ -54,6 +54,8 @@ def generate_custom_id(role, creator_id=None, patient_id=None):
 
 def verify_login(user_id, password):
     """Login using ID instead of Username"""
+    if not password:
+        return None
     pwd_hash = hashlib.sha256(password.encode()).hexdigest()
     # QUERY BY ID ONLY
     user = run_query("SELECT * FROM Users WHERE id=? AND password_hash=?",
