@@ -47,8 +47,16 @@ def init_db():
         id TEXT PRIMARY KEY,
         patient_id TEXT, doctor_id TEXT, performed_by TEXT,
         image_path TEXT, grade INTEGER, label TEXT, confidence REAL,
-        report_path TEXT, created_at TEXT
+        report_path TEXT, created_at TEXT,
+        doctor_notes TEXT
     )''')
+
+    # Safe migration for doctor_notes
+    try:
+        c.execute("ALTER TABLE Predictions ADD COLUMN doctor_notes TEXT")
+        conn.commit()
+    except sqlite3.OperationalError:
+        pass
 
     # COUNTERS
     c.execute('''CREATE TABLE IF NOT EXISTS Counters (key TEXT PRIMARY KEY, last_value INTEGER)''')

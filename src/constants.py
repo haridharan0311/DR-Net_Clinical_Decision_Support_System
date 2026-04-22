@@ -34,6 +34,7 @@ GENDER_OPTIONS  = ["Male", "Female", "Other", "Prefer not to say"]
 NAV_PATIENTS       = "📂 Patients"
 NAV_ADD_PATIENT    = "➕ Add Patient"
 NAV_HISTORY        = "📜 History"
+NAV_PROGRESSION    = "📈 Progression"
 NAV_AI             = "🩺 AI Diagnosis"
 NAV_ASSISTANTS     = "👥 Assistants"
 NAV_OVERVIEW       = "📊 System Overview"

@@ -11,9 +11,11 @@ from src.auth import generate_custom_id, register_user_db
 from models.predictor import DRSystemPredictor
 from src.report_gen import generate_pdf
 from src.utils import save_profile_image, setup_prediction_assets
+import altair as alt
 from src.constants import (
-    ROLE_DOCTOR, BLOOD_GROUPS, GENDER_OPTIONS, DR_LABELS, DR_RISK_LEVELS,
-    GRADE_COLORS, NAV_PATIENTS, NAV_ADD_PATIENT, NAV_HISTORY, NAV_AI, NAV_ASSISTANTS
+    ROLE_DOCTOR, ROLE_ADMIN, BLOOD_GROUPS, GENDER_OPTIONS, DR_LABELS, DR_RISK_LEVELS,
+    GRADE_COLORS, NAV_PATIENTS, NAV_ADD_PATIENT, NAV_HISTORY, NAV_AI, NAV_ASSISTANTS,
+    NAV_PROGRESSION
 )
 
 log = logging.getLogger(__name__)
@@ -57,7 +59,7 @@ def render_clinical_dashboard(user: dict):
 
     menu_opts = [NAV_PATIENTS, NAV_ADD_PATIENT, NAV_HISTORY]
     if role == ROLE_DOCTOR:
-        menu_opts.extend([NAV_AI, NAV_ASSISTANTS])
+        menu_opts.extend([NAV_AI, NAV_PROGRESSION, NAV_ASSISTANTS])
 
     selection = st.sidebar.radio("Navigation", menu_opts)
 
@@ -322,6 +324,8 @@ def render_clinical_dashboard(user: dict):
             "Upload Retinal Fundus Image", type=["jpg", "png", "jpeg"]
         )
 
+        doc_notes = st.text_area("🗒️ Clinical Observations / Notes", placeholder="Enter any visible pathology or patient complaints...", height=100)
+
         if uploaded_file and st.button("⚡ Run AI Analysis", type="primary"):
             status = st.status("🚀 Initializing AI Engine...", expanded=True)
             try:
@@ -385,7 +389,8 @@ def render_clinical_dashboard(user: dict):
                     }
                     meta = {
                         "id": pred_id, "date": datetime.now().strftime("%Y-%m-%d"), 
-                        "grade": grade, "label": lbl, "conf": conf_pct, "probs": [float(p) for p in probs]
+                        "grade": grade, "label": lbl, "conf": conf_pct, "probs": [float(p) for p in probs],
+                        "doctor_notes": doc_notes
                     }
 
                     generate_pdf(meta, pat_data, user["full_name"], xai_full_data, img_assets, report_path)
@@ -396,8 +401,8 @@ def render_clinical_dashboard(user: dict):
                     
                     # Store Results (image_path = None to save space)
                     run_query(
-                        "INSERT INTO Predictions (id, patient_id, doctor_id, performed_by, image_path, grade, label, confidence, report_path, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                        (pred_id, pid, user["id"], user["full_name"], None, grade, lbl, conf, report_path, str(datetime.now()))
+                        "INSERT INTO Predictions (id, patient_id, doctor_id, performed_by, image_path, grade, label, confidence, report_path, created_at, doctor_notes) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                        (pred_id, pid, user["id"], user["full_name"], None, grade, lbl, conf, report_path, str(datetime.now()), doc_notes)
                     )
 
                     # Colour-coded diagnosis banner
@@ -583,3 +588,81 @@ def render_clinical_dashboard(user: dict):
                         st.success(f"✅ Assistant Created!  ID: `{aid}`")
                     else:
                         st.error("Name, Email, and Password are required.")
+
+    # =========================================================
+    # 7. PROGRESSION (Doctors only)
+    # =========================================================
+    elif selection == NAV_PROGRESSION:
+        _render_progression(user)
+
+
+# ─── PROGRESSION RENDERER ────────────────────────────────────────────────────
+def _render_progression(user: dict):
+    st.header("📈 Patient Progression Tracking")
+    did = user["id"] if user["role"] == ROLE_DOCTOR else user["creator_id"]
+    
+    patients = run_query(
+        "SELECT id, full_name FROM Patients WHERE assigned_doctor_id=?", 
+        (did,), fetch="all"
+    )
+    
+    if not patients:
+        st.info("No patients registered.")
+        return
+
+    pmap = {f"{p['full_name']} ({p['id']})": p["id"] for p in patients}
+    selected_pat = st.selectbox("Select Patient to Track", list(pmap.keys()))
+    pid = pmap[selected_pat]
+    
+    history = run_query(
+        "SELECT created_at, grade, label, confidence, doctor_notes FROM Predictions WHERE patient_id=? ORDER BY created_at ASC",
+        (pid,), fetch="all"
+    )
+    
+    if not history:
+        st.warning("No diagnosis history found for this patient.")
+        return
+
+    h_df = pd.DataFrame([dict(r) for r in history])
+    h_df['created_at'] = pd.to_datetime(h_df['created_at'])
+    
+    # Line Chart of Grade
+    st.subheader("Severity Trend over Time")
+    trend_chart = alt.Chart(h_df).mark_line(point=True, color='#ff4b4b').encode(
+        x=alt.X('created_at:T', title='Date of Visit'),
+        y=alt.Y('grade:Q', title='DR Grade (0-4)', scale=alt.Scale(domain=[-0.5, 4.5])),
+        tooltip=['created_at', 'label', 'confidence']
+    ).properties(height=300)
+    st.altair_chart(trend_chart, width='stretch')
+    
+    # Comparison View
+    if len(history) >= 2:
+        st.divider()
+        st.subheader("🔍 Comparative Analysis")
+        dates = h_df['created_at'].dt.strftime('%Y-%m-%d %H:%M').tolist()
+        
+        col1, col2 = st.columns(2)
+        with col1:
+            d1_str = st.selectbox("Baseline Visit", dates, index=0)
+        with col2:
+            d2_str = st.selectbox("Follow-up Visit", dates, index=len(dates)-1)
+        
+        r1 = h_df[h_df['created_at'].dt.strftime('%Y-%m-%d %H:%M') == d1_str].iloc[0]
+        r2 = h_df[h_df['created_at'].dt.strftime('%Y-%m-%d %H:%M') == d2_str].iloc[0]
+        
+        st.markdown("---")
+        m1, m2 = st.columns(2)
+        with m1:
+            st.metric(label=f"Baseline Grade", value=r1['label'])
+            st.caption(f"Visit Date: {d1_str}")
+            if r1['doctor_notes']:
+                st.info(f"**Notes:** {r1['doctor_notes']}")
+        with m2:
+            diff = int(r2['grade']) - int(r1['grade'])
+            delta_str = f"+{diff} levels (Worsening)" if diff > 0 else f"{diff} levels (Improving)" if diff < 0 else "Stable"
+            st.metric(label=f"Follow-up Grade", value=r2['label'], delta=delta_str, delta_color="inverse")
+            st.caption(f"Visit Date: {d2_str}")
+            if r2['doctor_notes']:
+                st.info(f"**Notes:** {r2['doctor_notes']}")
+    else:
+        st.info("Follow-up comparisons will appear once the patient has 2 or more scans.")

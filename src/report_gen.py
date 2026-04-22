@@ -376,10 +376,23 @@ def generate_pdf(meta: dict, patient: dict, doctor_name: str,
     pdf.set_text_color(*C_DARK_TXT)
     pdf.ln(4)
 
+    # ── 1.5. Doctor's Clinical Notes ──────────────────────────────────────────
+    notes = meta.get("doctor_notes", "")
+    if notes:
+        pdf.set_font("Helvetica", "B", 10)
+        pdf.set_text_color(*C_NAVY)
+        pdf.cell(0, 7, "2. Clinician's Observations & Notes", align="L")
+        pdf.ln(8)
+        
+        pdf.set_font("Helvetica", "I", 9)
+        pdf.set_text_color(*C_DARK_TXT)
+        pdf.multi_cell(0, 6, _clean(notes), border=0, align="L")
+        pdf.ln(6)
+
     # ── 2. Clinical Biomarkers Table ──────────────────────────────────────────
     pdf.set_font("Helvetica", "B", 10)
     pdf.set_text_color(*C_NAVY)
-    pdf.cell(0, 7, "2. Clinical Biomarkers (GNN Detection)", align="L")
+    pdf.cell(0, 7, "3. Clinical Biomarkers (GNN Detection)", align="L")
     pdf.ln(8)
 
     bm_cols = [("Biomarker", 60), ("Result", 28), ("Interpretation", 92)]
@@ -407,10 +420,10 @@ def generate_pdf(meta: dict, patient: dict, doctor_name: str,
 
     pdf.ln(6)
 
-    # ── 3. Differential Diagnosis Table ──────────────────────────────────────
+    # ── 4. Differential Diagnosis Table ──────────────────────────────────────
     pdf.set_font("Helvetica", "B", 10)
     pdf.set_text_color(*C_NAVY)
-    pdf.cell(0, 7, "3. Differential Diagnosis (Logic Trace)", align="L")
+    pdf.cell(0, 7, "4. Differential Diagnosis (Logic Trace)", align="L")
     pdf.ln(8)
 
     ld_cols = [("Decision", 28), ("Stage", 38), ("Clinical Logic", 114)]
