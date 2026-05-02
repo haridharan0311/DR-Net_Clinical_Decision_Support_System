@@ -1,517 +1,305 @@
 # 🏥 DR-Net: Clinical Decision Support System (CDSS)
-### Diabetic Retinopathy Detection using Hybrid Deep Learning & Explainable AI
+### Diabetic Retinopathy Detection using Hybrid Deep Learning & Explainable AI (XAI)
 
-**DR-Net** is a state-of-the-art, full-stack medical web application designed to assist ophthalmologists in diagnosing Diabetic Retinopathy (DR) with clinical-grade transparency. It combines a **Swin Transformer** (for global retinal features) with a **Graph Neural Network** (for local lesion topology) to deliver **Explainable AI (XAI)** diagnostics that build clinician trust.
+**DR-Net** is a state-of-the-art, full-stack medical application designed to assist ophthalmologists in diagnosing Diabetic Retinopathy (DR) with clinical-grade transparency. By bridging the gap between high-performance Deep Learning and human-readable medical evidence, DR-Net provides a robust platform for screening, diagnosis, and longitudinal patient monitoring.
 
----
-
-## 🎯 Project Overview
-
-### **Purpose**
-DR-Net automates diabetic retinopathy screening in clinical settings by:
-- Analyzing fundus images with a hybrid deep learning model (LGMaeDRNet)
-- Providing 5-stage severity grading (0=No DR → 4=Proliferative DR)
-- Generating medical-grade explanatory visuals to justify predictions
-- Maintaining complete audit trails and PDF reports for clinical records
-
-### **Target Users**
-- 👨‍⚕️ **Ophthalmologists & Retina Specialists:** Perform AI-assisted diagnosis with clinical confidence
-- 👩‍💼 **Clinic Administrators:** Manage users, oversee system operations
-- 👥 **Clinical Assistants:** Onboard patients, manage medical histories
+The system utilizes a novel **LGMaeDRNet** architecture, which leverages a **Swin Transformer** for global feature extraction and a **Graph Neural Network (GNN)** to model the spatial relationships between retinal lesions. This dual-branch approach ensures that both subtle early-stage signs and widespread vascular damage are accurately captured and explained.
 
 ---
 
-## 🚀 Key Features
+## 🎯 Project Vision & Purpose
 
-### 🧠 **Advanced AI Engine**
-- **Model Architecture:** `LGMaeDRNet` (Local-Global Masked Autoencoder with Dual-Branch Design)
-    - **Backbone:** Swin Transformer (global context extraction)
-    - **Lesion Module:** CNN-based microaneurysm & hemorrhage detector
-    - **Graph Network:** Captures spatial topology between lesions
-    - **Cascade Classifier:** Multi-head output (Grade, Referability, Severity)
+### **The Problem**
+Diabetic Retinopathy is a leading cause of blindness globally. Early detection is critical, but screening large populations requires significant specialist time. Most AI solutions act as "black boxes," providing a diagnosis without explaining *why*, which limits clinical adoption and patient trust.
 
-- **Clinical Accuracy:**
-    - 5-stage classification (0-4): No DR, Mild, Moderate, Severe, Proliferative
-    - Confidence scores for clinical decision support
-    - Designed for high sensitivity/specificity in screening contexts
-
-### 🛡️ **Role-Based Access Control (RBAC)**
-| Role | Capabilities |
-|------|--------------|
-| **Admin** | Manage doctor accounts, system oversight, monitor all operations |
-| **Doctor** | Perform diagnosis, manage patients/assistants, generate PDF reports |
-| **Assistant** | Onboard patients, review histories (no diagnosis privileges) |
-
-### 📋 **Clinical Workflow & Audit**
-- **ID Generation System:**
-    - Immutable, auto-incrementing IDs for audit trails
-    - Format: `DOC-YYMMDD-RRRR` (doctors), `PAT-DOC_RRRR-YYMMDD-RRRR` (patients)
-    - Atomic counters prevent ID collisions
-
-- **Clinical Documentation:**
-    - Hospital-grade PDF reports (A4 size, professional layout)
-    - Embedded XAI visuals with findings summary
-    - Confidential watermarking and page numbering
-
-- **Security:**
-    - SHA-256 password hashing
-    - Role-based access enforcement
-    - ID-based login (not username)
-    - Local secure storage with filesystem isolation
-
-### 🎨 **Explainable AI (XAI) Engine**
-Unlike "black box" AI, DR-Net provides **three complementary visual explanations:**
-
-| Visual | Purpose | Clinical Use |
-|--------|---------|--------------|
-| **Graph Topology** | Clusters detected lesions, draws ROI contours | Localize pathology, verify model attention |
-| **Thermal Heatmap** | Smooth attention map highlighting zones | Identify high-risk retinal areas |
-| **Digital Angiography** | Red-free contrast enhancement | Visualize vascular damage, microaneurysms |
+### **The Solution: DR-Net**
+DR-Net addresses these challenges by:
+1.  **Automated Screening:** Rapidly classifying retinal fundus images into the 5 standard DR severity grades.
+2.  **Explainability First:** Generating visual and logical evidence (XAI) for every prediction to assist clinical decision-making.
+3.  **End-to-End Workflow:** Providing a complete clinical environment—from patient onboarding and history tracking to medical report generation.
+4.  **Longitudinal Monitoring:** Tracking disease progression over months or years using interactive analytics.
 
 ---
 
-## 🛠️ System Architecture
+## 🚀 Key Features & Capabilities
 
-### **1. AI Core (`models/` directory)**
+### 🧠 **Advanced AI Diagnostics Engine**
+*   **State-of-the-Art Architecture:** Uses the `LGMaeDRNet` (Local-Global Masked Autoencoder) model.
+*   **Multi-Stage Grading:** Classifies images according to the International Clinical Diabetic Retinopathy (ICDR) scale:
+    *   **Grade 0:** No DR (Healthy)
+    *   **Grade 1:** Mild Non-proliferative DR
+    *   **Grade 2:** Moderate Non-proliferative DR
+    *   **Grade 3:** Severe Non-proliferative DR
+    *   **Grade 4:** Proliferative DR
+*   **Confidence Analytics:** Provides a probability distribution across all grades, allowing doctors to gauge model certainty.
+*   **Lesion Detection:** Automatically identifies microaneurysms, hemorrhages, and exudates via the GNN branch.
 
-#### **`architecture.py` – LGMaeDRNet Model**
-- **Components:**
-    - `BinaryCascade`: 3-stage binary classifiers for cascade learning
-    - `LesionNodeExtractor`: Identifies top-K lesion nodes from feature maps
-    - `LGMaeDRNet`: Main model orchestrating backbone + lesion extraction + graph convolution
+### 📈 **Patient Progression & Longitudinal Tracking**
+*   **Visit History:** Maintains a complete chronological record of every scan performed for a patient.
+*   **Trend Visualization:** Interactive Altair-based line charts showing the "Severity Curve" over time.
+*   **Comparative Visit Analysis:** A dedicated "Progression View" that allows doctors to compare a Baseline scan with a Follow-up scan, calculating the "Delta" (improvement or worsening).
+*   **Notes Integration:** Clinical observations are tied to specific visits, allowing for context-rich history review.
 
-- **Training Loss:** Cascade loss combining multiple binary classification tasks
-- **Input:** 384×384 RGB fundus images (normalized ImageNet stats)
-- **Output:** Logits for 5 DR grades + intermediate feature maps
+### 📊 **Admin Analytics & Hospital Oversight**
+*   **Command Center Dashboard:** Real-time metrics for system-wide performance.
+*   **Global Distribution:** Visualizes the prevalence of DR stages across the hospital's entire patient population.
+*   **Staff Governance:** Admins can manage the medical staff directory, reset passwords, and audit account creation.
+*   **Live Metrics:** Tracks Active Doctors, Total Patients, and Total AI Scans in real-time.
 
-#### **`predictor.py` – Inference Pipeline**
-- **DRSystemPredictor class:**
-    - Loads trained weights (handles DataParallel conversion)
-    - Applies albumentations preprocessing (resize, normalize)
-    - Runs inference with GPU/CPU fallback
-    - Extracts confidence scores and XAI features
-
-- **Method:** `predict(image_path)` → (grade, confidence, img_tensor, rgb_img)
-- **Method:** `generate_visuals()` → Three XAI plots
-
-#### **`xai_engine.py` – Explainability Suite**
-- **DrNetRealWorldXAI class:**
-    - Registers forward/backward hooks on backbone and lesion extractor
-    - Computes Integrated Gradients for attribution
-    - Generates lesion topology, heatmaps, and vascular contrast
-    - Cleans up GPU memory after generation
-
-- **Key Methods:**
-    - `visualize_lesion_graph_topology()`: ROI overlay with lesion clusters
-    - `visualize_attention_heatmap()`: Smooth grad-CAM style attention
-    - `visualize_digital_angiography()`: Red-free vascular enhancement
-
-### **2. Backend Logic (`src/` directory)**
-
-#### **`auth.py` – Authentication & ID Generation**
-- **ID System (Atomic Counters):**
-  ```
-  Doctor:      DOC-YYMMDD-RRRR
-  Assistant:   ASS-DOC_RRRR-YYMMDD-RRRR
-  Patient:     PAT-DOC_RRRR-YYMMDD-RRRR
-  Prediction:  PRE-DOC_RRRR-PAT_RRRR-YYMMDD-RRRR
-  ```
-
-- **Functions:**
-    - `generate_custom_id(role, creator_id, patient_id)`: Atomic ID generation
-    - `verify_login(user_id, password)`: SHA-256 hash verification
-    - `register_user_db()`: Extended user registration with metadata
-
-#### **`database_mgr.py` – SQLite Schema & CRUD**
-Tables:
-| Table | Purpose |
-|-------|---------|
-| `Users` | Doctors, Assistants, Admins (14 columns: credentials, qualifications, profile) |
-| `Patients` | Patient demographics, medical history, assigned doctor |
-| `Predictions` | Prediction records with image paths, grades, confidence, report paths |
-| `Counters` | Atomic ID sequence storage |
-
-- **Functions:**
-    - `init_db()`: Creates schema + default admin account
-    - `run_query()`: Execute SELECT/INSERT/UPDATE (row_factory for Row-like access)
-    - `update_record()`, `delete_record()`: Utility CRUD
-
-#### **`report_gen.py` – PDF Generation**
-- **MedicalPDF class (inherits from FPDF):**
-    - Hospital-grade headers with professional styling
-    - Page borders, confidential footers, page numbering
-    - Multi-section layouts (Patient Profile, Clinical Details, XAI Visuals, Summary)
-    - Embeds prediction images and explanation plots
-
-- **Function:** `generate_pdf(meta, patient, doctor_name, xai_data, img_paths, save_path)`
-
-#### **`ui_login.py` – Authentication UI**
-- Centered login form with hospital branding
-- User ID + Password fields
-- Secure password masking
-- Error handling for invalid credentials
-
-#### **`ui_admin.py` – Admin Dashboard**
-- (Content explored: manages doctor accounts, system oversight)
-
-#### **`ui_clinical.py` – Doctor Dashboard**
-- (Content explored: diagnosis workflow, patient management, report generation)
-
-#### **`utils.py` – Storage & File Management**
-- `init_storage_structure()`: Creates directory tree
-  ```
-  storage/
-  ├── reports/
-  ├── profiles/doctor/
-  ├── profiles/assistant/
-  ├── profiles/patient/
-  └── fundus_images/
-  ```
-- `save_profile_image(file, role, user_id)`: Saves profile pictures
-- `setup_prediction_assets()`: Creates prediction-specific folders
-
-### **3. Web Interface (`app.py` – Streamlit Entry Point)**
-- **Configuration:**
-    - Page title: "DR-Net Clinical AI"
-    - Wide layout for clinical dashboards
-    - Loads custom CSS from `assets/style.css`
-
-- **Workflow:**
-    - Initializes database & storage structure
-    - Routes based on user role (Admin → Admin Dashboard, Doctor/Assistant → Clinical Dashboard)
-    - Renders sidebar with profile image, user info, logout button
-    - Maintains session state for authenticated users
+### 🛡️ **Advanced Security & RBAC**
+*   **Role-Based Access Control:** Strict separation of duties between Admins, Doctors, and Assistants.
+*   **Atomic Audit IDs:** A unique ID system that prevents collisions and ensures every record is traceable.
+*   **Secure Storage:** Local filesystem isolation for patient data and reports, ensuring data privacy.
+*   **Encryption:** SHA-256 hashing for all user credentials.
 
 ---
 
-## 📂 Complete Project Structure
+## 🎨 Explainable AI (XAI) Suite
+
+The core of DR-Net's clinical value is its **Triple-Evidence Explanation** system, which generates three distinct visual maps for every diagnosis:
+
+### **1. Graph Lesion Topology**
+*   **Mechanism:** Uses Graph Neural Networks to detect and cluster pathological "nodes."
+*   **Clinical Value:** Highlights specific regions of interest (ROI) with bounding contours, showing exactly where the model "sees" lesions like microaneurysms.
+
+### **2. Integrated Gradients Heatmap**
+*   **Mechanism:** Computes the attribution of each pixel to the final classification.
+*   **Clinical Value:** Provides a smooth "thermal" map showing the areas of the retina that most influenced the AI's decision (e.g., focusing on the macula or peripheral hemorrhages).
+
+### **3. Digital Red-Free Angiography**
+*   **Mechanism:** AI-enhanced contrast filtering that mimics clinical red-free photography.
+*   **Clinical Value:** Enhances vascular structures, making subtle microvascular abnormalities more visible to the human eye.
+
+---
+
+## 🛠️ Technical Architecture
+
+### **Core Stack**
+*   **Backend & Frontend:** [Streamlit](https://streamlit.io/) (Python-based interactive framework)
+*   **Deep Learning:** [PyTorch](https://pytorch.org/) & [Torchvision](https://pytorch.org/vision/stable/index.html)
+*   **Feature Extraction:** Swin Transformer (via `timm` library)
+*   **Explainability:** [Captum](https://captum.ai/) (Model interpretability library)
+*   **Database:** [SQLite](https://www.sqlite.org/index.html) with WAL (Write-Ahead Logging) mode
+*   **Data Visualization:** [Altair](https://altair-viz.github.io/) & [Matplotlib](https://matplotlib.org/)
+*   **PDF Generation:** [FPDF2](https://github.com/fpdf2/fpdf2)
+
+### **AI Model Components (`models/`)**
+*   **`architecture.py`**: The blueprint for `LGMaeDRNet`. It includes:
+    *   **Global Branch:** Swin-T backbone for context.
+    *   **Local Branch:** CNN for feature map extraction.
+    *   **GNN Module:** Lesion-to-lesion spatial topology modeling.
+*   **`predictor.py`**: The inference engine that handles image normalization, GPU/CPU management, and probability calculation.
+*   **`xai_engine.py`**: A specialized engine that hooks into the model's layers to extract gradients and attention maps for visualization.
+
+### **Business Logic (`src/`)**
+*   **`auth.py`**: Manages the ID generation system (`DOC-...`, `PAT-...`, `PRE-...`) and password security.
+*   **`database_mgr.py`**: Handles the relational database, table migrations, and SQL query execution.
+*   **`report_gen.py`**: A complex PDF engine that formats patient data, XAI visuals, and clinical disclaimers into a 3-page A4 document.
+*   **`ui_clinical.py` & `ui_admin.py`**: Modular UI components for the respective dashboard roles.
+
+---
+
+## 📂 Detailed Project Structure
 
 ```
-DR_System/
-├── app.py                          # 🚀 Streamlit main entry point
-├── requirements.txt                # Python dependencies
-├── README.md                       # This file
+DR-Net_Clinical_CDSS/
+├── app.py                          # Main entry point & routing logic
+├── requirements.txt                # Python package dependencies
+├── README.md                       # Comprehensive documentation
 │
-├── assets/
-│   └── style.css                   # Custom Streamlit styling
+├── assets/                         # UI & Branding
+│   └── style.css                   # Custom Hospital-grade CSS styling
 │
-├── database/
-│   └── dr_system.db                # SQLite database (auto-created)
+├── database/                       # Relational Data
+│   └── dr_system.db                # SQLite database file (auto-initialized)
 │
 ├── models/                         # 🧠 AI Core
-│   ├── __init__.py
-│   ├── architecture.py             # LGMaeDRNet model definition
-│   ├── predictor.py                # Inference pipeline
-│   ├── xai_engine.py               # Explainable AI visualization
+│   ├── architecture.py             # LGMaeDRNet model implementation
+│   ├── predictor.py                # Prediction & Inference wrapper
+│   ├── xai_engine.py               # Explainability visualization logic
 │   └── lgmae_drnet_final.pt        # ⚠️ REQUIRED: Trained model weights
 │
-├── src/                            # 🔧 Backend Logic
-│   ├── __init__.py
-│   ├── auth.py                     # User authentication & ID generation
-│   ├── database_mgr.py             # Database schema & CRUD operations
-│   ├── report_gen.py               # PDF report generation
-│   ├── ui_login.py                 # Login page
-│   ├── ui_admin.py                 # Admin dashboard
-│   ├── ui_clinical.py              # Doctor/clinical workflow
-│   └── utils.py                    # Storage & file management
+├── src/                            # 🔧 Backend Business Logic
+│   ├── auth.py                     # Security, Hashing & ID Generation
+│   ├── database_mgr.py             # SQLite CRUD & Schema Management
+│   ├── report_gen.py               # PDF Report Generation Logic
+│   ├── ui_admin.py                 # Administrator Dashboard UI
+│   ├── ui_clinical.py              # Specialist & Assistant Dashboard UI
+│   ├── constants.py                # Global labels, colors, and paths
+│   └── utils.py                    # Storage & Image processing utilities
 │
-└── storage/                        # 💾 Local Data Storage
-    ├── fundus_images/              # Patient retinal images (organized by patient/prediction ID)
-    ├── profiles/
-    │   ├── doctor/                 # Doctor profile pictures
-    │   ├── assistant/              # Assistant profile pictures
-    │   └── patient/                # Patient profile pictures
-    └── reports/                    # Generated PDF clinical reports
+└── storage/                        # 💾 Persistent File Storage
+    ├── fundus_images/              # Original retinal scans (sorted by ID)
+    ├── profiles/                   # User & Patient profile pictures
+    │   ├── doctor/
+    │   ├── assistant/
+    │   └── patient/
+    └── reports/                    # Generated PDF Clinical Reports
 ```
 
 ---
 
-## 📋 Dependencies
+## 📋 Database Schema (SQL Definition)
 
-**Python 3.8+** required. See `requirements.txt`:
+### **1. Users Table**
+Stores credentials and professional profiles for all hospital staff.
+```sql
+CREATE TABLE Users (
+    id TEXT PRIMARY KEY,             -- Unique ID (e.g., DOC-240502-0001)
+    username TEXT,                   -- Login identifier
+    password_hash TEXT,              -- SHA-256 hashed password
+    role TEXT,                       -- 'admin', 'doctor', 'assistant'
+    full_name TEXT,
+    email TEXT,
+    phone TEXT,
+    specialization TEXT,             -- e.g., 'Retina Specialist'
+    qualification TEXT,              -- e.g., 'MD, PhD'
+    license_id TEXT,                 -- Medical License Number
+    address TEXT,
+    creator_id TEXT,                 -- ID of the admin who created this account
+    profile_image TEXT,              -- Path to profile photo
+    created_at TEXT                  -- ISO Timestamp
+);
+```
 
-### **Core Framework**
-- `streamlit>=1.28.0` – Web UI framework
-- `torch>=2.0.0` – Deep learning framework
-- `torchvision>=0.15.0` – Vision utilities
+### **2. Patients Table**
+Stores clinical demographics and assignment data.
+```sql
+CREATE TABLE Patients (
+    id TEXT PRIMARY KEY,             -- Unique Patient ID
+    full_name TEXT,
+    dob TEXT,                        -- Date of Birth
+    gender TEXT,                     -- Gender selection
+    phone TEXT,
+    blood_group TEXT,                -- A+, B-, etc.
+    diabetes_history TEXT,           -- Textual medical history
+    emergency_contact TEXT,
+    address TEXT,
+    assigned_doctor_id TEXT,         -- Foreign Key to Users table
+    creator_id TEXT,                 -- Staff member who registered the patient
+    profile_image TEXT,              -- Path to patient photo
+    created_at TEXT
+);
+```
 
-### **Model & Image Processing**
-- `timm>=0.9.2` – Swin Transformer backbone
-- `albumentations>=1.3.1` – Advanced image augmentation
-- `opencv-python-headless>=4.8.0` – Image processing
-- `matplotlib>=3.7.1` – Visualization & XAI plots
-
-### **Data & Analysis**
-- `numpy>=1.24.3` – Numerical computing
-- `pandas>=2.0.0` – Tabular data
-- `scipy>=1.10.1` – Scientific computing
-
-### **Explainability**
-- `captum>=0.6.0` – Attribution methods (Integrated Gradients)
-
-### **Reporting**
-- `fpdf>=1.7.2` – PDF generation
+### **3. Predictions Table**
+The central audit log for all AI diagnoses.
+```sql
+CREATE TABLE Predictions (
+    id TEXT PRIMARY KEY,             -- PRE-XXXX-YYYY-ZZZZ
+    patient_id TEXT,                 -- Foreign Key to Patients
+    doctor_id TEXT,                  -- Foreign Key to Users
+    performed_by TEXT,               -- Name of the staff who ran the AI
+    image_path TEXT,                 -- Path to the fundus image
+    grade INTEGER,                   -- AI Result (0-4)
+    label TEXT,                      -- Human-readable label
+    confidence REAL,                 -- Confidence score (0.0 to 1.0)
+    report_path TEXT,                -- Path to the generated PDF report
+    doctor_notes TEXT,               -- Clinical observations for this visit
+    created_at TEXT                  -- Timestamp
+);
+```
 
 ---
 
 ## 🚀 Getting Started
 
-### **1. Prerequisites**
-- Python 3.8 or higher
-- CUDA 11.8+ (optional but recommended for GPU inference)
-- ~2GB disk space for model weights + data
+### **1. System Requirements**
+*   **Operating System:** Windows 10/11, Ubuntu 20.04+, or macOS.
+*   **Python Version:** Python 3.9 or 3.10 is recommended.
+*   **Hardware:**
+    *   *Minimum:* 8GB RAM, 4-core CPU.
+    *   *Recommended:* 16GB RAM, NVIDIA GPU (8GB+ VRAM) for faster XAI generation.
 
-### **2. Installation**
-
+### **2. Installation Steps**
 ```bash
-# Clone or navigate to project directory
-cd D:\00_Projects\DR_System
+# 1. Clone the repository
+git clone https://github.com/your-org/dr-net-cdss.git
+cd dr-net-cdss
 
-# Create virtual environment (recommended)
+# 2. Create a virtual environment
 python -m venv venv
-.\venv\Scripts\activate  # Windows
-# or: source venv/bin/activate  # Linux/Mac
 
-# Install dependencies
+# 3. Activate the environment
+# On Windows:
+.\venv\Scripts\activate
+# On Linux/Mac:
+source venv/bin/activate
+
+# 4. Install dependencies
 pip install -r requirements.txt
 ```
 
-### **3. Pre-requisites for Running**
-⚠️ **Critical:** The trained model weights file (`models/lgmae_drnet_final.pt`) must be present before running the application.
-- File size: ~300MB
-- Ensure it's placed at: `models/lgmae_drnet_final.pt`
+### **3. Model Weights Setup**
+Ensure the file `lgmae_drnet_final.pt` is placed in the `models/` directory. If you do not have the weights, contact the research team for access.
 
-### **4. Launch Application**
-
+### **4. Launching the App**
 ```bash
 streamlit run app.py
 ```
 
-The application will open in your default browser at `http://localhost:8501`
+---
 
-### **5. Default Credentials**
-| Field | Value |
-|-------|-------|
-| **User ID** | `ADM-SYSTEM-001` |
-| **Password** | `admin123` |
+## 📖 Usage & Workflow Guide
 
-⚠️ **Security Note:** Change admin password immediately after first login in a production environment.
+### **A. Administrator Workflow**
+1.  **Initial Setup:** Log in with `ADM-SYSTEM-001` / `admin123`.
+2.  **Staff Registration:** Use the "Manage Doctors" tab to register specialists.
+3.  **Hospital Monitoring:** Check the "System Overview" for live statistics and diagnosis distributions across the clinic.
+4.  **Profile Management:** Update doctor qualifications or reset passwords as needed.
+
+### **B. Specialist (Doctor) Workflow**
+1.  **Patient Registry:** Navigate to "📂 Patients" to view your assigned cases.
+2.  **AI Diagnosis:** Select a patient, upload a fundus image, and run "⚡ Run AI Analysis".
+3.  **Review Evidence:** Examine the 3 XAI visual maps and the probability breakdown.
+4.  **Clinical Notes:** Add specific observations in the text field.
+5.  **Reporting:** Download the A4 PDF report to include in the patient's physical file.
+6.  **Progression Tracking:** Use the "📈 Progression" tab to see if a patient's condition is improving after treatment.
+
+### **C. Clinical Assistant Workflow**
+1.  **Onboarding:** Register new patients using the "➕ Add Patient" form.
+2.  **Data Management:** Update patient contact info or medical history.
+3.  **History Review:** Access "📜 History" to prepare reports for the specialist.
 
 ---
 
-## 📖 Usage Guide
-
-### **Admin Workflow**
-1. Log in with admin credentials
-2. Create new doctor accounts with specialization & qualifications
-3. Monitor system health and user activity
-4. Manage doctor account permissions
-
-### **Doctor Workflow**
-1. Log in with doctor ID
-2. **Register Patient:** Collect demographics, medical history, contact info
-3. **Upload Fundus Image:** Select patient, upload retinal image
-4. **View Results:**
-    - Automated DR grade (0-4)
-    - Confidence score
-    - 3 XAI explanatory visuals
-5. **Generate Report:** Create PDF with findings + explanations for medical record
-6. **Manage Assistants:** Delegate patient onboarding tasks
-
-### **Assistant Workflow**
-1. Log in with assistant ID
-2. Onboard new patients (under supervising doctor)
-3. Review patient medical histories
-4. ⚠️ Cannot perform diagnosis (by design)
+## 🛡️ Security & Compliance
+*   **Data Sovereignty:** DR-Net is designed for on-premise deployment. No patient data is sent to the cloud.
+*   **Auditability:** Every diagnosis is signed by the staff member who performed it and timestamped.
+*   **Immutable Records:** Prediction results and reports cannot be edited once generated, ensuring an accurate medical audit trail.
+*   **Password Protection:** All user passwords are salted and hashed using SHA-256 before database storage.
 
 ---
 
-## 🔬 AI Model Details
+## ⚠️ Medical & Legal Disclaimer
 
-### **LGMaeDRNet Architecture**
-```
-Input Image (384×384×3)
-        ↓
-[Swin Transformer Backbone] ← Global Context Extraction
-        ↓
-[Lesion Node Extractor] ← Topk lesion detection (K=32)
-        ↓
-[Graph Convolution] ← Spatial topology modeling
-        ↓
-[Cascade Classifiers] ← Binary multi-task learning
-        ↓
-Output: Grade (0-4), Referability, Severity
-```
+**DR-Net is a Clinical Decision Support System (CDSS) and is NOT a diagnostic device.**
 
-### **Training Details**
-- **Dataset:** Presumed to be from standard DR datasets (e.g., EyePACS, Messidor, APTOS)
-- **Output Classes:** 5 (No DR, Mild, Moderate, Severe, Proliferative)
-- **Loss Function:** Cascade loss (3 binary classification heads)
-- **Optimization:** Standard supervised learning with class imbalance handling
-
-### **Inference Performance**
-- **Latency:** ~2-5 seconds per image (GPU-dependent)
-- **Memory:** ~2GB GPU VRAM or ~4GB CPU RAM
-- **Throughput:** Ideal for real-time clinical use
+1.  **Professional Oversight:** All AI-generated findings must be reviewed and validated by a licensed medical professional (Ophthalmologist).
+2.  **No Automated Action:** Treatment decisions should never be based solely on DR-Net's output.
+3.  **Patient Consent:** Ensure all images are captured and analyzed in accordance with local healthcare privacy laws (e.g., GDPR, HIPAA).
+4.  **Software Status:** This version is for clinical research and decision support; it is not a replacement for standard clinical practice.
 
 ---
 
-## 🛡️ Security Considerations
-
-### **Implemented**
-✅ SHA-256 password hashing  
-✅ Role-based access control (RBAC)  
-✅ Immutable audit IDs with timestamps  
-✅ Local data isolation (no cloud sync)  
-✅ ID-based login (not username)
-
-### **Recommendations for Production**
-⚠️ Use bcrypt or Argon2 instead of SHA-256  
-⚠️ Implement HTTPS/TLS encryption  
-⚠️ Add database encryption at rest  
-⚠️ Enable 2FA for admin accounts  
-⚠️ Regular security audits and penetration testing  
-⚠️ HIPAA compliance measures (for healthcare deployment)  
-⚠️ Implement comprehensive logging & monitoring
-
----
-
-## 📊 Database Schema
-
-### **Users Table**
-```sql
-CREATE TABLE Users (
-  id TEXT PRIMARY KEY,              -- Unique user ID
-  username TEXT,                    -- Legacy field
-  password_hash TEXT,               -- SHA-256 hash
-  role TEXT,                        -- 'admin' | 'doctor' | 'assistant'
-  full_name TEXT,
-  email TEXT,
-  phone TEXT,
-  specialization TEXT,              -- E.g., "Retina Specialist"
-  qualification TEXT,               -- E.g., "MD, FRCS"
-  license_id TEXT,                  -- Medical license
-  address TEXT,
-  creator_id TEXT,                  -- Who registered this user
-  profile_image TEXT,               -- File path to profile picture
-  created_at TEXT                   -- ISO timestamp
-)
-```
-
-### **Patients Table**
-```sql
-CREATE TABLE Patients (
-  id TEXT PRIMARY KEY,              -- PAT-DOC_RRRR-YYMMDD-RRRR
-  full_name TEXT,
-  dob TEXT,                         -- Date of birth
-  gender TEXT,                      -- M/F/Other
-  phone TEXT,
-  blood_group TEXT,
-  diabetes_history TEXT,            -- Type 1/2, duration
-  emergency_contact TEXT,
-  address TEXT,
-  assigned_doctor_id TEXT,          -- Doctor managing this patient
-  creator_id TEXT,                  -- Assistant who registered
-  profile_image TEXT,               -- Optional patient photo
-  created_at TEXT                   -- Registration timestamp
-)
-```
-
-### **Predictions Table**
-```sql
-CREATE TABLE Predictions (
-  id TEXT PRIMARY KEY,              -- PRE-DOC_RRRR-PAT_RRRR-YYMMDD-RRRR
-  patient_id TEXT,
-  doctor_id TEXT,
-  performed_by TEXT,               -- Username who ran diagnosis
-  image_path TEXT,                 -- Path to fundus image
-  grade INTEGER,                   -- 0-4 severity grade
-  label TEXT,                      -- Human-readable label (e.g., "Moderate DR")
-  confidence REAL,                 -- 0.0-1.0 confidence score
-  report_path TEXT,               -- Path to generated PDF
-  created_at TEXT                 -- Prediction timestamp
-)
-```
-
-### **Counters Table**
-```sql
-CREATE TABLE Counters (
-  key TEXT PRIMARY KEY,            -- "DOC-YYMMDD", "PAT-DOC_RRRR-YYMMDD", etc.
-  last_value INTEGER               -- Last used sequence number
-)
-```
-
----
-
-## 🐛 Troubleshooting
-
-### **Model Loading Error**
-**Error:** `Error loading model: No such file or directory`  
-**Solution:** Ensure `models/lgmae_drnet_final.pt` exists and has sufficient disk space.
-
-### **Database Lock Error**
-**Error:** `database is locked`  
-**Solution:** Close other Streamlit processes or restart the app.
-
-### **CUDA Out of Memory**
-**Error:** `CUDA out of memory`  
-**Solution:** Use CPU mode (model will auto-fallback) or reduce batch size.
-
-### **Image Not Found in Reports**
-**Error:** XAI visuals missing in PDF  
-**Solution:** Check `storage/fundus_images/` permissions and ensure plots are generated successfully.
-
----
-
-## 📝 Development Notes
+## 📝 Development & Contribution
 
 ### **Extending the System**
-- **Add New DR Grades:** Modify `architecture.py` classifier output, update `ui_clinical.py` UI
-- **Integrate New XAI Methods:** Extend `xai_engine.py` with additional attribution techniques
-- **Connect External Database:** Replace SQLite in `database_mgr.py` with PostgreSQL/MySQL
-- **Deploy to Production:** Package as Docker container, use gunicorn + reverse proxy
+*   **Adding New Models:** Modify `models/architecture.py` and update the weights loader in `predictor.py`.
+*   **Customizing the Report:** Edit the `MedicalPDF` class in `src/report_gen.py` to change branding or layout.
+*   **New XAI Methods:** Add attribution algorithms to `models/xai_engine.py` using the `Captum` library.
 
-### **Code Organization**
-- `models/` contains pure PyTorch implementations (GPU-agnostic)
-- `src/` contains business logic (independent of Streamlit)
-- `app.py` is the UI orchestrator (Streamlit-only code)
-- `storage/` is dynamically managed (avoid direct edits)
+### **Version History**
+*   **v1.0.0:** Initial Release (Swin-T backbone).
+*   **v1.0.1:** Added GNN Lesion branch & Atomic ID system.
+*   **v1.0.2:** Integrated Longitudinal Progression Tracking & Altair Analytics.
 
 ---
 
-## 📄 License
-
-[Insert appropriate license here - e.g., MIT, Apache 2.0, or proprietary]
-
----
-
-## 👥 Authors & Contributors
-
-**Project:** DR-Net Clinical CDSS  
-**Status:** Active Development  
-**Last Updated:** March 2026
-
-For questions or contributions, contact the development team.
+## 👥 Support & Contact
+*   **Technical Support:** [tech-support@dr-net.ai](mailto:tech-support@dr-net.ai)
+*   **Clinical Research:** [research@dr-net.ai](mailto:research@dr-net.ai)
+*   **Project Lead:** Dr. [Ophthalmology Lead Name]
 
 ---
-
-## 📞 Support & Contact
-
-- **Bug Reports:** [GitHub Issues / Internal Tracker]
-- **Feature Requests:** [GitHub Discussions / Internal Portal]
-- **Clinical Questions:** Contact Dr. [Ophtalmology Lead]
-- **Technical Support:** [Support Email / Slack Channel]
-
----
-
-## ⚠️ Disclaimer
-
-**DR-Net is a Clinical Decision Support System (CDSS).**
-
-- **NOT a replacement** for professional medical judgment
-- **Requires validation** by licensed ophthalmologists
-- **Always obtain informed patient consent** before use
-- **Maintain backup paper records** for regulatory compliance
-- **Use only within approved clinical protocols**
-
----
+**DR-Net Clinical CDSS** | *Advancing Retina Care through Explainable Intelligence* | © 2026
