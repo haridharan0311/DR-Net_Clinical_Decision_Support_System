@@ -7,7 +7,7 @@ from src.ui_clinical import render_clinical_dashboard
 from src.utils import init_storage_structure, get_image_base64
 import os
 
-# CONFIG
+# CONFIGURATION
 st.set_page_config(page_title="DR-Net Clinical AI", layout="wide", page_icon="🏥")
 
 # LOAD CSS
